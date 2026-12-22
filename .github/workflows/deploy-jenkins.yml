@@ -1,0 +1,59 @@
+
+name: Install Jenkins on Node2 using Ansible
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  install-jenkins:
+    name: Deploy Jenkins
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Ansible
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ansible
+
+      - name: Configure SSH
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/node2.pem
+          chmod 600 ~/.ssh/node2.pem
+
+      - name: Configure SSH host key
+        run: |
+          ssh-keyscan -H 3.25.243.7 >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Check Ansible connection
+        run: |
+          ansible jenkins_server -i inventory -m ping
+
+      - name: Check playbook syntax
+        run: |
+          ansible-playbook -i inventory install-jenkins.yml --syntax-check
+
+      - name: Install Jenkins using Ansible
+        run: |
+          ansible-playbook -i inventory install-jenkins.yml
+
+      - name: Verify Jenkins installation
+        run: |
+          ansible jenkins_server -i inventory \
+            -b -m command -a "systemctl is-active jenkins"
