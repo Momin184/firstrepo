@@ -1,0 +1,2 @@
+[jenkins_server]
+3.25.243.7 ansible_user=ubuntu ansible_python_interpreter=/usr/bin/python3
