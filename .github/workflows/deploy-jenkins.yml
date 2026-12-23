@@ -28,6 +28,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ansible
 
+
       - name: Configure SSH
         env:
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
@@ -35,7 +36,16 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/node2.pem
           chmod 600 ~/.ssh/node2.pem
-
+      
+          ssh-keygen -y -f ~/.ssh/node2.pem > /dev/null
+      
+          echo "SSH private key is valid"
+      - name: Test Node2 SSH
+        run: |
+          ssh -i ~/.ssh/node2.pem \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            ubuntu@3.25.243.7 "whoami"
       - name: Configure SSH host key
         run: |
           ssh-keyscan -H 3.25.243.7 >> ~/.ssh/known_hosts
@@ -43,16 +53,20 @@ jobs:
 
       - name: Check Ansible connection
         run: |
-          ansible jenkins_server -i inventory -m ping
-
+          ansible jenkins_server \
+            -i inventory \
+            --private-key ~/.ssh/node2.pem \
+            -m ping
       - name: Check playbook syntax
         run: |
           ansible-playbook -i inventory install-jenkins.yml --syntax-check
 
       - name: Install Jenkins using Ansible
         run: |
-          ansible-playbook -i inventory install-jenkins.yml
-
+          ansible-playbook \
+            -i inventory \
+            --private-key ~/.ssh/node2.pem \
+            install-jenkins.yml
       - name: Verify Jenkins installation
         run: |
           ansible jenkins_server -i inventory \
