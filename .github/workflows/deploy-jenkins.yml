@@ -29,17 +29,22 @@ jobs:
           python -m pip install ansible
 
 
+
       - name: Configure SSH
         env:
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
+      
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/node2.pem
           chmod 600 ~/.ssh/node2.pem
       
           ssh-keygen -y -f ~/.ssh/node2.pem > /dev/null
       
-          echo "SSH private key is valid"
+          ssh-keyscan -t ed25519 3.25.243.7 >> ~/.ssh/known_hosts
+      
+          chmod 600 ~/.ssh/known_hosts
+
       - name: Test Node2 SSH
         run: |
           ssh -i ~/.ssh/node2.pem \
